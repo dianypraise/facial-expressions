@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Face / Feelings</title>
+    <style>
+        :root { --ink: #202a3a; --muted: #738096; --paper: #fbfaf7; --line: #e9e5dc; --accent: #eb6a5b; --teal: #4b9e9b; --shadow: 0 24px 70px rgba(52, 61, 78, 0.13); }
+        * { box-sizing: border-box; }
+        body { margin: 0; min-height: 100vh; color: var(--ink); background: #f1eee8; font-family: Georgia, "Times New Roman", serif; }
+        body::before { position: fixed; inset: 0; z-index: -1; content: ""; opacity: 0.45; background-image: linear-gradient(rgba(255,255,255,0.36) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.36) 1px, transparent 1px); background-size: 42px 42px; }
+        .shell { width: min(1120px, calc(100% - 40px)); margin: 0 auto; padding: 48px 0 56px; }
+        .topline { display: flex; align-items: center; justify-content: space-between; margin-bottom: 58px; font-family: Arial, sans-serif; }
+        .brand { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
+        .brand-mark { width: 13px; height: 13px; border-radius: 50%; background: var(--accent); box-shadow: 10px 0 0 var(--teal); }
+        .eyebrow { color: var(--muted); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; }
+        .intro { max-width: 740px; margin-bottom: 38px; animation: rise 0.7s ease both; }
+        h1 { margin: 0 0 15px; font-size: clamp(42px, 7vw, 78px); font-weight: 400; line-height: 0.95; letter-spacing: -0.04em; }
+        h1 em { color: var(--accent); font-style: italic; }
+        .intro p { max-width: 500px; margin: 0; color: var(--muted); font: 15px/1.65 Arial, sans-serif; }
+        .workspace { display: grid; grid-template-columns: minmax(300px, 0.95fr) minmax(360px, 1.05fr); gap: 22px; align-items: stretch; }
+        .panel { overflow: hidden; border: 1px solid rgba(229, 224, 214, 0.9); border-radius: 18px; background: rgba(251, 250, 247, 0.9); box-shadow: var(--shadow); animation: rise 0.7s 0.1s ease both; }
+        .camera-panel { display: flex; min-height: 505px; flex-direction: column; padding: 25px; }
+        .panel-head { display: flex; align-items: start; justify-content: space-between; gap: 15px; margin-bottom: 21px; }
+        .panel-title { margin: 0; font-size: 22px; font-weight: 400; }
+        .panel-kicker { margin: 5px 0 0; color: var(--muted); font: 11px Arial, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; }
+        .live-pill { display: flex; align-items: center; gap: 7px; border: 1px solid var(--line); border-radius: 99px; padding: 7px 10px; color: var(--muted); font: 10px Arial, sans-serif; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; }
+        .live-dot { width: 6px; height: 6px; border-radius: 50%; background: #bbb7ae; }
+        .is-live .live-dot { background: #5bb08e; box-shadow: 0 0 0 4px rgba(91, 176, 142, 0.14); }
+        #webcam-container { display: grid; min-height: 330px; flex: 1; place-items: center; overflow: hidden; border-radius: 12px; background: #e8e4dc; }
+        #webcam-container canvas { display: block; width: 100% !important; height: auto !important; max-height: 390px; object-fit: cover; }
+        .camera-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 19px; }
+        .camera-note { color: var(--muted); font: 12px/1.4 Arial, sans-serif; }
+        button { border: 0; border-radius: 8px; padding: 13px 20px; color: #fff; background: var(--ink); cursor: pointer; font: 700 12px Arial, sans-serif; letter-spacing: 0.05em; text-transform: uppercase; transition: transform 0.2s, background 0.2s; }
+        button:hover { background: var(--accent); transform: translateY(-2px); }
+        button:disabled { cursor: wait; opacity: 0.65; transform: none; }
+        .results-panel { padding: 25px; animation-delay: 0.2s; }
+        .reading { display: flex; align-items: end; justify-content: space-between; gap: 12px; margin: 35px 0 31px; padding-bottom: 24px; border-bottom: 1px solid var(--line); }
+        .reading-label { color: var(--muted); font: 10px Arial, sans-serif; letter-spacing: 0.13em; text-transform: uppercase; }
+        #top-expression { margin-top: 7px; font-size: clamp(27px, 4vw, 39px); line-height: 1; }
+        #top-confidence { color: var(--accent); font: 700 14px Arial, sans-serif; }
+        #label-container { display: grid; gap: 21px; }
+        .result-row { display: grid; gap: 9px; }
+        .result-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; font: 13px Arial, sans-serif; }
+        .result-name { overflow: hidden; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+        .result-value { color: var(--muted); font-variant-numeric: tabular-nums; }
+        .track { height: 8px; overflow: hidden; border-radius: 8px; background: #e9e6df; }
+        .fill { width: 0; height: 100%; border-radius: inherit; background: var(--teal); transition: width 0.35s ease, background 0.35s ease; }
+        .result-row:first-child .fill { background: var(--accent); }
+        .hint { margin: 28px 0 0; color: var(--muted); font: 12px/1.5 Arial, sans-serif; }
+        .is-live .hint { color: var(--teal); }
+        @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+        @media (max-width: 760px) {
+            .shell { width: min(100% - 28px, 560px); padding-top: 27px; }
+            .topline { margin-bottom: 42px; }
+            .eyebrow { display: none; }
+            .workspace { grid-template-columns: 1fr; }
+            .camera-panel { min-height: 0; }
+            #webcam-container { min-height: 260px; }
+            .camera-footer { align-items: start; flex-direction: column; }
+            button { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+<main class="shell">
+    <header class="topline"><div class="brand"><span class="brand-mark"></span> Face / Feelings</div><div class="eyebrow">A small study in expression</div></header>
+    <section class="intro"><h1>What does your face<br>say <em>today?</em></h1><p>Turn on the camera and let the model read the moment. Your expressions stay local to this page.</p></section>
+    <section class="workspace">
+        <article class="panel camera-panel">
+            <div class="panel-head"><div><h2 class="panel-title">Live portrait</h2><p class="panel-kicker">Camera input</p></div><div id="status-pill" class="live-pill"><span class="live-dot"></span><span id="status-text">Ready</span></div></div>
+            <div id="webcam-container"></div>
+            <div class="camera-footer"><span class="camera-note">Good light helps the model notice subtle shifts.</span><button id="start-button" type="button" onclick="init()">Start camera</button></div>
+        </article>
+        <article class="panel results-panel">
+            <div class="panel-head"><div><h2 class="panel-title">Expression mix</h2><p class="panel-kicker">Model confidence</p></div></div>
+            <div class="reading"><div><div class="reading-label">Leading expression</div><div id="top-expression">Waiting...</div></div><div id="top-confidence">--%</div></div>
+            <div id="label-container"></div>
+            <p id="hint" class="hint">Start the camera to begin reading expressions.</p>
+        </article>
+    </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+<script type="text/javascript">
+    // More API functions here:
+    // https://github.com/googlecreativelab/teachablemachine-community/tree/master/libraries/image
+
+    // the link to your model provided by Teachable Machine export panel
+    const URL = "./my_model/";
+
+    let model, webcam, labelContainer, maxPredictions;
+    const startButton = document.getElementById("start-button");
+    const statusPill = document.getElementById("status-pill");
+    const statusText = document.getElementById("status-text");
+    const hint = document.getElementById("hint");
+
+    // Load the image model and setup the webcam
+    async function init() {
+        startButton.disabled = true;
+        startButton.textContent = "Loading model...";
+        statusText.textContent = "Loading";
+        const modelURL = URL + "model.json";
+        const metadataURL = URL + "metadata.json";
+
+        // load the model and metadata
+        // Refer to tmImage.loadFromFiles() in the API to support files from a file picker
+        // or files from your local hard drive
+        // Note: the pose library adds "tmImage" object to your window (window.tmImage)
+        model = await tmImage.load(modelURL, metadataURL);
+        maxPredictions = model.getTotalClasses();
+
+        // Convenience function to setup a webcam
+        const flip = true; // whether to flip the webcam
+        webcam = new tmImage.Webcam(400, 400, flip); // width, height, flip
+        await webcam.setup(); // request access to the webcam
+        await webcam.play();
+        window.requestAnimationFrame(loop);
+
+        // append elements to the DOM
+        document.getElementById("webcam-container").appendChild(webcam.canvas);
+        labelContainer = document.getElementById("label-container");
+        for (let i = 0; i < maxPredictions; i++) { // and class labels
+            const row = document.createElement("div");
+            row.className = "result-row";
+            row.innerHTML = '<div class="result-meta"><span class="result-name"></span><span class="result-value">0%</span></div><div class="track"><div class="fill"></div></div>';
+            labelContainer.appendChild(row);
+        }
+        statusPill.classList.add("is-live");
+        statusText.textContent = "Live";
+        hint.textContent = "Confidence updates as your expression changes.";
+        startButton.textContent = "Camera active";
+    }
+
+    async function loop() {
+        webcam.update(); // update the webcam frame
+        await predict();
+        window.requestAnimationFrame(loop);
+    }
+
+    // run the webcam image through the image model
+    async function predict() {
+        // predict can take in an image, video or canvas html element
+        const prediction = await model.predict(webcam.canvas);
+        const sortedPrediction = [...prediction].sort((a, b) => b.probability - a.probability);
+        document.getElementById("top-expression").textContent = sortedPrediction[0].className;
+        document.getElementById("top-confidence").textContent = `${Math.round(sortedPrediction[0].probability * 100)}% sure`;
+        for (let i = 0; i < maxPredictions; i++) {
+            const result = prediction[i];
+            const row = labelContainer.childNodes[i];
+            const percentage = Math.round(result.probability * 100);
+            row.querySelector(".result-name").textContent = result.className;
+            row.querySelector(".result-value").textContent = `${percentage}%`;
+            row.querySelector(".fill").style.width = `${percentage}%`;
+        }
+    }
+</script>
+
+</body>
+</html>
